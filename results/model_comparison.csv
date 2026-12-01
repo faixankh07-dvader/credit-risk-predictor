@@ -1,0 +1,13 @@
+model,cv_roc_mean,cv_roc_std,cv_pr_mean,cv_pr_std,train_roc,best_params,gap_roc
+Majority baseline,0.5,0.0,0.2212,0.0001,0.5,{},0.0
+Logistic regression,0.7265,0.0101,0.5078,0.0122,0.7288,{'C': 1.0},0.0023
+Decision tree,0.7677,0.0047,0.53,0.0089,0.7931,"{'max_depth': 10, 'min_samples_leaf': 200}",0.0254
+Random forest,0.785,0.0044,0.5561,0.0106,0.8371,"{'max_depth': None, 'min_samples_leaf': 50}",0.0521
+Gradient boosting (sklearn),0.7842,0.0044,0.5609,0.0081,0.8384,"{'learning_rate': 0.03, 'max_leaf_nodes': 31, 'min_samples_leaf': 50}",0.0542
+kNN,0.7649,0.0066,0.5256,0.0127,0.7817,{'n_neighbors': 100},0.0168
+Naive Bayes (Gaussian),0.7347,0.011,0.4931,0.0136,0.7359,{'var_smoothing': 1e-09},0.0012
+"Neural network (MLP, sklearn)",0.771,0.0096,0.5417,0.0133,0.7881,"{'alpha': 0.01, 'hidden_layer_sizes': (64, 32)}",0.0171
+Naive Bayes (calibrated),0.7376,0.0098,0.4871,0.0156,0.7414,{},0.0038
+Linear SVM (calibrated),0.7238,0.0101,0.5057,0.0129,0.7259,{},0.0021
+Neural network (PyTorch),0.778,0.0039,0.5447,0.0105,0.7925,"{'hidden': (64, 32), 'weight_decay': 0.0001}",0.0145
+XGBoost,0.7824,0.0062,0.5573,0.0072,0.8139,"{'max_depth': 3, 'min_child_weight': 10}",0.0315

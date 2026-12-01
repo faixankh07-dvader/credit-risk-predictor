@@ -1,0 +1,49 @@
+model,ratio,best_threshold,best_cost,best_trivial_cost,improvement_pct
+Majority baseline,1,0.25,5309,5309,0.0
+Majority baseline,2,0.25,10618,10618,0.0
+Majority baseline,5,0.05,18691,18691,0.0
+Majority baseline,10,0.05,18691,18691,0.0
+Logistic regression,1,0.45,4378,5309,17.5
+Logistic regression,2,0.35,7508,10618,29.3
+Logistic regression,5,0.25,15002,18691,19.7
+Logistic regression,10,0.05,18760,18691,-0.4
+Decision tree,1,0.55,4311,5309,18.8
+Decision tree,2,0.35,7454,10618,29.8
+Decision tree,5,0.2,13727,18691,26.6
+Decision tree,10,0.05,17758,18691,5.0
+Random forest,1,0.45,4290,5309,19.2
+Random forest,2,0.3,7245,10618,31.8
+Random forest,5,0.2,13086,18691,30.0
+Random forest,10,0.1,16514,18691,11.6
+Gradient boosting (sklearn),1,0.55,4272,5309,19.5
+Gradient boosting (sklearn),2,0.3,7272,10618,31.5
+Gradient boosting (sklearn),5,0.15,13262,18691,29.0
+Gradient boosting (sklearn),10,0.1,16696,18691,10.7
+kNN,1,0.5,4435,5309,16.5
+kNN,2,0.3,7521,10618,29.2
+kNN,5,0.2,13884,18691,25.7
+kNN,10,0.1,17697,18691,5.3
+Naive Bayes (Gaussian),1,0.99,4640,5309,12.6
+Naive Bayes (Gaussian),2,0.8,7709,10618,27.4
+Naive Bayes (Gaussian),5,0.55,14580,18691,22.0
+Naive Bayes (Gaussian),10,0.05,18961,18691,-1.4
+"Neural network (MLP, sklearn)",1,0.5,4325,5309,18.5
+"Neural network (MLP, sklearn)",2,0.3,7374,10618,30.6
+"Neural network (MLP, sklearn)",5,0.15,13571,18691,27.4
+"Neural network (MLP, sklearn)",10,0.1,17644,18691,5.6
+Naive Bayes (calibrated),1,0.5,4664,5309,12.1
+Naive Bayes (calibrated),2,0.35,7704,10618,27.4
+Naive Bayes (calibrated),5,0.15,14345,18691,23.3
+Naive Bayes (calibrated),10,0.1,18670,18691,0.1
+Linear SVM (calibrated),1,0.45,4380,5309,17.5
+Linear SVM (calibrated),2,0.35,7520,10618,29.2
+Linear SVM (calibrated),5,0.25,15163,18691,18.9
+Linear SVM (calibrated),10,0.05,18802,18691,-0.6
+Neural network (PyTorch),1,0.5,4329,5309,18.5
+Neural network (PyTorch),2,0.35,7324,10618,31.0
+Neural network (PyTorch),5,0.15,13408,18691,28.3
+Neural network (PyTorch),10,0.1,17225,18691,7.8
+XGBoost,1,0.5,4295,5309,19.1
+XGBoost,2,0.3,7207,10618,32.1
+XGBoost,5,0.2,13206,18691,29.3
+XGBoost,10,0.1,16903,18691,9.6
