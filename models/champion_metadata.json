@@ -1,0 +1,46 @@
+{
+  "model": "Gradient boosting (sklearn)",
+  "hyperparameters": {
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50,
+    "max_iter": 500,
+    "early_stopping": true,
+    "random_state": 42
+  },
+  "features": [
+    "LIMIT_BAL",
+    "EDUCATION",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6"
+  ],
+  "thresholds_by_cost_ratio": {
+    "1": 0.5,
+    "2": 0.3,
+    "5": 0.15,
+    "10": 0.1
+  },
+  "threshold_source": "nested cross-validation out-of-fold predictions",
+  "n_training_rows": 24000,
+  "training_default_rate": 0.2212,
+  "trained_on": "2026-12-02",
+  "scikit_learn": "1.9.1",
+  "python": "3.13.3",
+  "intended_use": "learning project; not for real lending decisions"
+}

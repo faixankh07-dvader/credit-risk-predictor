@@ -1,0 +1,5 @@
+model,nested_roc_mean,nested_roc_std,nested_pr_mean,phase2_roc,phase2_pr,optimism_roc
+Logistic regression,0.7265,0.0113,0.5078,0.7265,0.5078,0.0
+Random forest,0.7849,0.0048,0.5562,0.785,0.5561,0.0001
+Gradient boosting (sklearn),0.7828,0.0061,0.5618,0.7842,0.5609,0.0014
+XGBoost,0.7824,0.007,0.557,0.7824,0.5573,0.0

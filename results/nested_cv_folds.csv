@@ -1,0 +1,21 @@
+model,fold,roc_auc,pr_auc,best_params
+Logistic regression,1,0.74,0.5123,{'C': 1.0}
+Logistic regression,2,0.7285,0.5287,{'C': 1.0}
+Logistic regression,3,0.7099,0.4985,{'C': 1.0}
+Logistic regression,4,0.722,0.5058,{'C': 1.0}
+Logistic regression,5,0.7321,0.4939,{'C': 1.0}
+Random forest,1,0.7871,0.5638,"{'max_depth': None, 'min_samples_leaf': 20}"
+Random forest,2,0.7864,0.5728,"{'max_depth': None, 'min_samples_leaf': 50}"
+Random forest,3,0.7763,0.5459,"{'max_depth': None, 'min_samples_leaf': 50}"
+Random forest,4,0.7882,0.5453,"{'max_depth': None, 'min_samples_leaf': 50}"
+Random forest,5,0.7863,0.553,"{'max_depth': None, 'min_samples_leaf': 50}"
+Gradient boosting (sklearn),1,0.783,0.5657,"{'learning_rate': 0.03, 'max_leaf_nodes': 15, 'min_samples_leaf': 50}"
+Gradient boosting (sklearn),2,0.7826,0.576,"{'learning_rate': 0.03, 'max_leaf_nodes': 15, 'min_samples_leaf': 50}"
+Gradient boosting (sklearn),3,0.7728,0.5539,"{'learning_rate': 0.03, 'max_leaf_nodes': 15, 'min_samples_leaf': 50}"
+Gradient boosting (sklearn),4,0.7874,0.5529,"{'learning_rate': 0.03, 'max_leaf_nodes': 15, 'min_samples_leaf': 50}"
+Gradient boosting (sklearn),5,0.7882,0.5606,"{'learning_rate': 0.03, 'max_leaf_nodes': 31, 'min_samples_leaf': 50}"
+XGBoost,1,0.7847,0.5607,"{'max_depth': 3, 'min_child_weight': 10}"
+XGBoost,2,0.7835,0.5691,"{'max_depth': 3, 'min_child_weight': 10}"
+XGBoost,3,0.7702,0.5499,"{'max_depth': 3, 'min_child_weight': 10}"
+XGBoost,4,0.7876,0.5503,"{'max_depth': 3, 'min_child_weight': 10}"
+XGBoost,5,0.786,0.5548,"{'max_depth': 4, 'min_child_weight': 10}"

@@ -1,0 +1,17 @@
+model,ratio,theory_threshold,best_threshold,best_cost,best_trivial_cost,improvement_pct
+Logistic regression,1,0.5,0.45,4378,5309,17.5
+Logistic regression,2,0.33,0.35,7508,10618,29.3
+Logistic regression,5,0.17,0.25,15002,18691,19.7
+Logistic regression,10,0.09,0.05,18760,18691,-0.4
+Random forest,1,0.5,0.45,4287,5309,19.3
+Random forest,2,0.33,0.3,7252,10618,31.7
+Random forest,5,0.17,0.2,13133,18691,29.7
+Random forest,10,0.09,0.1,16510,18691,11.7
+Gradient boosting (sklearn),1,0.5,0.5,4266,5309,19.6
+Gradient boosting (sklearn),2,0.33,0.3,7277,10618,31.5
+Gradient boosting (sklearn),5,0.17,0.15,13246,18691,29.1
+Gradient boosting (sklearn),10,0.09,0.1,16876,18691,9.7
+XGBoost,1,0.5,0.55,4303,5309,18.9
+XGBoost,2,0.33,0.3,7211,10618,32.1
+XGBoost,5,0.17,0.2,13215,18691,29.3
+XGBoost,10,0.09,0.1,16931,18691,9.4

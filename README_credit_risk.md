@@ -4,7 +4,7 @@ Predict the probability that a credit card customer defaults next month, compare
 
 > **Learning project, not a lending tool.** It uses a public research dataset and makes no claim of regulatory compliance.
 
-**Status:** Phases 1 and 2 complete (data, baselines, 11 models compared, cost analysis). Phase 3 (final test evaluation, calibration, explanations, fairness audit) and Phase 4 (API, app, deployment) are next.
+**Status:** Phases 1 and 2 complete (data, baselines, 11 models compared, cost analysis). Phase 3 in progress: nested cross-validation, champion selection, calibration check and the one-time test evaluation are done; explanations, fairness audit and model card are next. Phase 4 (API, app, deployment) is planned.
 
 ## Problem
 
@@ -22,7 +22,7 @@ Decisions made from exploratory analysis (`notebooks/01_eda.ipynb`):
 
 - **Undocumented codes**: `EDUCATION` 0, 5, 6 (345 rows) and `MARRIAGE` 0 (54 rows) are merged into the documented "others" category. `PAY_0` values -2 and 0 are not described in the documentation, so they are kept as they are.
 - **Sensitive attributes** (`SEX`, `AGE`, `MARRIAGE`) are **not model inputs**. They are kept in the data only for a fairness audit later.
-- **Evaluation protocol**: stratified 80/20 split with a fixed seed; model selection with 5-fold stratified cross-validation on the training part only; the test set has not been used yet. All preprocessing sits inside a scikit-learn pipeline so no fold sees information from outside its training part.
+- **Evaluation protocol**: stratified 80/20 split with a fixed seed; model selection with 5-fold stratified cross-validation on the training part only; the test split was used once, at the end of Phase 3, for the champion model only (see below). All preprocessing sits inside a scikit-learn pipeline so no fold sees information from outside its training part.
 
 ## Results so far
 
@@ -86,12 +86,81 @@ The best models cut cost by roughly 19% (r = 1) to 32% (r = 2) and 30% (r = 5) c
 5. **The value of a model depends on the cost ratio.** "Approve everyone" and "decline everyone" cost the same at r of about 3.5. The best models gain the most over those trivial policies between r = 2 and r = 5 (roughly 30%), and less at r = 1 (about 19%) and r = 10 (about 12%), where one trivial policy is already strong.
 6. **An RBF-kernel SVM was not worth its cost.** Training time grew about 5 to 6 times each time the data doubled. On an 8,000-row subsample it scored 0.7212 (best setting) vs 0.7183 for a linear SVM, within noise (std about 0.015 to 0.02), and was about 18 times slower. It was therefore not tuned on the full data. Large `C` and `gamma` values clearly overfit (down to 0.679). Timings are from a laptop CPU; see `notebooks/05_nb_calibration_and_svm.ipynb`.
 
+### Nested cross-validation (Phase 3)
+
+The Phase 2 numbers choose hyperparameters on the same folds that score them. Nested cross-validation separates the two jobs: an outer 5-fold loop only measures, an inner 3-fold grid search (run on each outer training part only) only chooses.
+
+| Model | Phase 2 ROC-AUC | Nested ROC-AUC | Std | Optimism |
+|---|---|---|---|---|
+| Random forest | 0.7850 | 0.7849 | 0.0048 | 0.0001 |
+| Gradient boosting | 0.7842 | 0.7828 | 0.0061 | 0.0014 |
+| XGBoost | 0.7824 | 0.7824 | 0.0070 | 0.0000 |
+| Logistic regression (no tuning) | 0.7265 | 0.7265 | 0.0113 | 0.0000 |
+
+Tuning optimism is at most 0.0014 ROC-AUC, several times smaller than the fold-to-fold standard deviation, so the Phase 2 ranking was trustworthy. Logistic regression has nothing to tune, and its optimism is exactly zero, which is a useful sanity check of the procedure. The out-of-fold predictions from this step are used to choose decision thresholds.
+
+### Champion choice (made before looking at the test split)
+
+Rule written in advance: among models within one standard deviation of the best nested ROC-AUC, prefer the one that is smallest, fastest, explainable and well calibrated.
+
+| | Random forest | Gradient boosting | XGBoost |
+|---|---|---|---|
+| Nested ROC-AUC | 0.7849 | 0.7828 | 0.7824 |
+| Model size | 7.09 MB | 0.62 MB | 0.35 MB |
+| One prediction (including preprocessing) | 184 ms | 19 ms | 20 ms |
+| SHAP time, 500 rows | 32.7 s | 5.2 s | 0.9 s |
+| Brier score (out-of-fold) | 0.1342 | 0.1337 | 0.1339 |
+| Extra package needed | no | no | yes (`xgboost`) |
+
+**Champion: scikit-learn HistGradientBoosting** (learning rate 0.03, 31 leaves, minimum leaf size 50, early stopping). Accuracy is statistically tied across the three; boosting is much smaller and faster than the forest, as well calibrated as any, needs no extra dependency, and works with SHAP. XGBoost is the runner-up. The forest's latency may be inflated by per-call thread start-up (`n_jobs=-1`); its size and SHAP time would still be much larger.
+
+### Calibration
+
+Out-of-fold probabilities, 24,000 customers (default rate 22.12%). The no-skill baseline is Brier 0.172 and log-loss 0.528.
+
+| Model | Brier | Log-loss |
+|---|---|---|
+| Logistic regression | 0.1447 | 0.4657 |
+| Random forest | 0.1342 | 0.4275 |
+| Gradient boosting | 0.1337 | 0.4269 |
+| XGBoost | 0.1339 | 0.4275 |
+
+Gradient boosting and XGBoost follow the diagonal of the reliability plot closely, and the forest is slightly under-confident at high risk. Logistic regression is not monotonic: it over-predicts risk for customers it scores around 0.18 to 0.23 (actual default rate about 0.10 to 0.16 in the plot), which is exactly the range that determines the r = 5 threshold. This explains why its best r = 5 threshold (0.25) sits above the 0.17 expected from 1/(1+r), while the tree models' thresholds (0.15 to 0.20) do not. No extra calibration step is needed for the champion.
+
+### Final test evaluation (6,000 customers, used once)
+
+Thresholds were read from the nested out-of-fold predictions, not tuned on the test split. Only the champion and logistic regression (as a reference) were evaluated; no other model touched the test split, and the champion was not allowed to be swapped afterwards. Intervals are 95% bootstrap intervals (2,000 resamples).
+
+| Model | ROC-AUC | PR-AUC | Brier | Log-loss | Mean prediction (true rate 0.2212) |
+|---|---|---|---|---|---|
+| Gradient boosting (champion) | 0.7781 (0.7630 to 0.7930) | 0.5525 (0.5230 to 0.5818) | 0.1352 | 0.4303 | 0.2212 |
+| Logistic regression | 0.7071 (0.6895 to 0.7241) | 0.4923 (0.4626 to 0.5223) | 0.1470 | 0.4715 | 0.2210 |
+
+Cost reduction against the best trivial policy ("approve everyone" or "decline everyone"):
+
+| r | Champion threshold | Champion cost | Trivial cost | Champion improvement (95% CI) | Logistic improvement (95% CI) |
+|---|---|---|---|---|---|
+| 1 | 0.50 | 1,087 | 1,327 | 18.1% (14.4 to 21.6) | 16.6% (13.0 to 20.1) |
+| 2 | 0.30 | 1,828 | 2,654 | 31.1% (27.6 to 34.4) | 27.0% (23.7 to 30.0) |
+| 5 | 0.15 | 3,377 | 4,673 | 27.7% (23.7 to 31.5) | 16.6% (11.1 to 21.9) |
+| 10 | 0.10 | 4,164 | 4,673 | 10.9% (5.9 to 15.5) | -1.0% (-3.9 to 1.6) |
+
+Paired comparison (cost of logistic regression minus cost of the champion, positive means the champion is cheaper): r = 1: 20 (interval -5 to 46, not distinguishable); r = 2: 110 (52 to 171); r = 5: 521 (328 to 703); r = 10: 557 (329 to 781). The champion's advantage over the linear model is clear from r = 2 upward and not demonstrable at r = 1.
+
+What this shows:
+- The test results agree with the cross-validation estimates: the nested ROC-AUC (0.7828) lies inside the test interval, and each nested cost improvement (19.6%, 31.5%, 29.1%, 9.7%) lies inside the corresponding test interval.
+- At the chosen thresholds the champion trades precision and recall as the cost ratio demands: at r = 2 it catches 54% of defaulters with 54% precision; at r = 5, 78% with 35%; at r = 10, 91% with 29%.
+- The champion's average predicted probability equals the true default rate on the test split.
+- Logistic regression scored lower on the test split (0.7071) than in cross-validation (0.7265, just above the top of its test interval). Part of this may be that this particular split is harder for a linear model. Nothing was tuned in response.
+- At r = 10 logistic regression does no better than "decline everyone".
+
 ### Caveats
 
-- Hyperparameters and thresholds are chosen on the same cross-validation predictions they are scored on, so numbers are slightly optimistic. Phase 3 chooses the threshold on validation data, uses nested cross-validation, and evaluates on the test set once.
+- The Phase 2 tables choose hyperparameters and thresholds on the same folds they score, which is slightly optimistic. Nested cross-validation measured this optimism at no more than 0.0014 ROC-AUC for the tuned models.
 - Cost ratios are assumptions, not measured business costs.
 - Differences within one standard deviation should not be read as one model being better than another.
-- For r = 5 the best thresholds of several models (about 0.20 to 0.25) are above the 0.17 expected from perfect calibration. Phase 3 includes reliability curves to check calibration directly.
+- For r = 5 the best thresholds of the tree models (0.15 to 0.20) are close to the 0.17 expected from good calibration. Logistic regression's 0.25 is explained by its poor calibration (see Calibration).
+- The test split has 6,000 customers (about 1,300 defaulters), so single test numbers are noisy: the ROC-AUC interval is about +/- 0.015.
 
 ## Project structure
 
@@ -102,9 +171,13 @@ src/preprocess.py         shared preprocessing pipeline
 src/metrics.py            ROC-AUC, PR-AUC, precision/recall, threshold and cost tables
 src/baseline.py           Phase 1 baselines and threshold analysis
 src/train.py              Phase 2: compares all models under identical splits and metrics
+src/nested_cv.py          Phase 3: nested cross-validation, out-of-fold predictions and thresholds
+src/final_eval.py         Phase 3: one-time test evaluation, saves the champion model
+models/                   champion.joblib and champion_metadata.json
 src/torch_mlp.py          PyTorch neural network wrapped as a scikit-learn classifier
 notebooks/                01_eda, 02_baseline, 03_decision_tree, 04_pytorch_mlp,
-                          05_nb_calibration_and_svm (Naive Bayes probabilities, SVM timing and kernels)
+                          05_nb_calibration_and_svm (Naive Bayes probabilities, SVM timing and kernels),
+                          06_champion_selection (size, speed, SHAP support, calibration)
 tests/                    pytest suite
 results/, images/         generated outputs (metrics CSVs and plots)
 ```
@@ -118,6 +191,8 @@ pip install -r requirements.txt
 python data/download.py         # fetches the dataset into data/raw/
 python src/baseline.py          # Phase 1 tables and plot
 python src/train.py             # Phase 2 comparison (several minutes)
+python src/nested_cv.py         # Phase 3: nested CV, thresholds from out-of-fold predictions
+python src/final_eval.py        # Phase 3: ONE-TIME test evaluation (refuses to run twice)
 python -m pytest -q
 ```
 
@@ -129,7 +204,7 @@ Optional: `python src/train.py --torch` adds the PyTorch network (install the CP
 |---|---|---|
 | 1 | Data, preprocessing, baselines, metrics, threshold and cost analysis | done |
 | 2 | Compare linear, tree, ensemble, instance-based, probabilistic, SVM and neural models | done |
-| 3 | Threshold on validation data, nested CV, test set once, calibration, SHAP explanations, fairness audit, model card | next |
+| 3 | Nested CV, thresholds, test set once, calibration (done); SHAP explanations, fairness audit, model card | in progress |
 | 4 | FastAPI service, Streamlit app, Docker, CI, hosted demo | planned |
 
 ## Limitations

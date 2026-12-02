@@ -1,0 +1,5 @@
+ratio,cost_reference_minus_champion,ci_low,ci_high,champion_cheaper_share
+1,20.4,-5.0,46.0,0.931
+2,110.3,52.0,171.0,1.0
+5,521.3,328.0,703.0,1.0
+10,556.7,329.0,781.0,1.0
