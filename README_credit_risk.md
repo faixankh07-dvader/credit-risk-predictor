@@ -4,7 +4,7 @@ Predict the probability that a credit card customer defaults next month, compare
 
 > **Learning project, not a lending tool.** It uses a public research dataset and makes no claim of regulatory compliance.
 
-**Status:** Phases 1 and 2 complete (data, baselines, 11 models compared, cost analysis). Phase 3 in progress: nested cross-validation, champion selection, calibration check and the one-time test evaluation are done; explanations, fairness audit and model card are next. Phase 4 (API, app, deployment) is planned.
+**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). Phase 4 (API, app, deployment) is next.
 
 ## Problem
 
@@ -154,13 +154,30 @@ What this shows:
 - Logistic regression scored lower on the test split (0.7071) than in cross-validation (0.7265, just above the top of its test interval). Part of this may be that this particular split is harder for a linear model. Nothing was tuned in response.
 - At r = 10 logistic regression does no better than "decline everyone".
 
+### Explanations (SHAP)
+
+SHAP values for the champion reproduce its predicted probabilities exactly (maximum difference below 0.0001), so the explanations are an exact accounting of the model, not an approximation. Mean absolute SHAP value (log-odds) on 1,500 test customers: `PAY_0` 0.491, `LIMIT_BAL` 0.208, `BILL_AMT1` 0.131, `PAY_AMT2` 0.112, `PAY_AMT1` 0.101. Two or more months of delay in the latest month adds roughly +1.1 to +2.6 log-odds; a low credit limit raises risk, and larger payments lower it. SHAP explains the model, not real-world causes, and its ranking differs from the random forest's impurity importance, so rankings are specific to a model and a method.
+
+### Fairness audit
+
+Sex, age and marital status are not model inputs, but the model can still treat groups differently through correlated features. Findings on the test split (details in [MODEL_CARD.md](MODEL_CARD.md)):
+
+- Average predictions are within about 0.02 of the actual default rate in every sizeable group (calibration within groups is good).
+- Recall (TPR) is similar across sex and differs modestly across age.
+- The false positive rate differs: at r = 5, 46% of customers under 30 who would not default are flagged, against 37% of those aged 30 to 39 (a clear difference). At r = 2, 15% of men and 12% of women who would not default are flagged.
+- Because actual default rates differ between groups and the scores are calibrated, equal TPR, equal FPR and equal calibration cannot all hold at once.
+- The median credit limit is 90,000 for customers under 30 and 180,000 for ages 30 to 39, a plausible route by which `LIMIT_BAL` acts as an age proxy.
+- In a what-if experiment, a separate threshold per age band chosen to equalise FPR (0.142 to 0.160 instead of 0.15) brought the r = 5 FPR of all age bands to 0.41 to 0.42 at no measurable change in cost (3,377 to 3,349). It is not used: setting thresholds by age can be restricted by law, and this project only measures the trade-off.
+
+Stance: calibration within groups is the requirement, FPR gaps are monitored and documented.
+
 ### Caveats
 
 - The Phase 2 tables choose hyperparameters and thresholds on the same folds they score, which is slightly optimistic. Nested cross-validation measured this optimism at no more than 0.0014 ROC-AUC for the tuned models.
 - Cost ratios are assumptions, not measured business costs.
 - Differences within one standard deviation should not be read as one model being better than another.
 - For r = 5 the best thresholds of the tree models (0.15 to 0.20) are close to the 0.17 expected from good calibration. Logistic regression's 0.25 is explained by its poor calibration (see Calibration).
-- The test split has 6,000 customers (about 1,300 defaulters), so single test numbers are noisy: the ROC-AUC interval is about +/- 0.015.
+- The test split has 6,000 customers (about 1,300 defaulters), so single test numbers are noisy: the ROC-AUC interval is about +/- 0.015. Small groups in the fairness audit (marital status "other", 75 customers) cannot support conclusions.
 
 ## Project structure
 
@@ -174,10 +191,12 @@ src/train.py              Phase 2: compares all models under identical splits an
 src/nested_cv.py          Phase 3: nested cross-validation, out-of-fold predictions and thresholds
 src/final_eval.py         Phase 3: one-time test evaluation, saves the champion model
 models/                   champion.joblib and champion_metadata.json
+MODEL_CARD.md             intended use, data, results, explanations, fairness audit, limitations
 src/torch_mlp.py          PyTorch neural network wrapped as a scikit-learn classifier
 notebooks/                01_eda, 02_baseline, 03_decision_tree, 04_pytorch_mlp,
                           05_nb_calibration_and_svm (Naive Bayes probabilities, SVM timing and kernels),
-                          06_champion_selection (size, speed, SHAP support, calibration)
+                          06_champion_selection (size, speed, SHAP support, calibration),
+                          07_shap_explanations, 08_fairness_audit
 tests/                    pytest suite
 results/, images/         generated outputs (metrics CSVs and plots)
 ```
@@ -204,8 +223,8 @@ Optional: `python src/train.py --torch` adds the PyTorch network (install the CP
 |---|---|---|
 | 1 | Data, preprocessing, baselines, metrics, threshold and cost analysis | done |
 | 2 | Compare linear, tree, ensemble, instance-based, probabilistic, SVM and neural models | done |
-| 3 | Nested CV, thresholds, test set once, calibration (done); SHAP explanations, fairness audit, model card | in progress |
-| 4 | FastAPI service, Streamlit app, Docker, CI, hosted demo | planned |
+| 3 | Nested CV, thresholds, test set once, calibration, SHAP explanations, fairness audit, model card | done |
+| 4 | FastAPI service, Streamlit app, Docker, CI, hosted demo | next |
 
 ## Limitations
 
