@@ -1,0 +1,5 @@
+# Runtime for the Streamlit app (it only talks to the API over HTTP).
+streamlit
+requests
+pandas
+matplotlib

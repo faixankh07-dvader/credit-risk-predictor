@@ -8,4 +8,6 @@ ucimlrepo
 xlrd          # only needed for the manual .xls fallback in data/download.py
 jupyter
 pytest
-xgboost
+fastapi
+uvicorn
+httpx
