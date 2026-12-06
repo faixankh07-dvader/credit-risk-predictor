@@ -1,0 +1,18 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # scikit-learn is pinned to the version that trained models/champion.joblib
+      # (see "scikit_learn" in models/champion_metadata.json).
+      - name: Install dependencies
+        run: pip install numpy pandas "scikit-learn==1.9.1" matplotlib joblib pytest fastapi uvicorn httpx requests
+      - name: Run tests
+        run: python -m pytest -q

@@ -1,10 +1,12 @@
 # Credit Default Risk Predictor
 
+![tests](https://github.com/faixankh07-dvader/credit-risk-predictor/actions/workflows/tests.yml/badge.svg)
+
 Predict the probability that a credit card customer defaults next month, compare the main supervised classification models fairly, choose a decision threshold from an explicit cost assumption, and (in later phases) serve the champion model with FastAPI and Streamlit.
 
 > **Learning project, not a lending tool.** It uses a public research dataset and makes no claim of regulatory compliance.
 
-**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). Phase 4 (API, app, deployment) is next.
+**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). The prediction API (FastAPI) and the web app (Streamlit) are built and tested locally; CI, Docker and hosting are next.
 
 ## Problem
 
@@ -192,6 +194,10 @@ src/nested_cv.py          Phase 3: nested cross-validation, out-of-fold predicti
 src/final_eval.py         Phase 3: one-time test evaluation, saves the champion model
 models/                   champion.joblib and champion_metadata.json
 MODEL_CARD.md             intended use, data, results, explanations, fairness audit, limitations
+api/                      FastAPI service: service.py (logic), schemas.py (validation), main.py (routes)
+app/                      Streamlit app: client.py (API calls), streamlit_app.py (interface)
+requirements-api.txt      slim runtime for the API; requirements-app.txt for the app
+.github/workflows/        GitHub Actions: tests on every push
 src/torch_mlp.py          PyTorch neural network wrapped as a scikit-learn classifier
 notebooks/                01_eda, 02_baseline, 03_decision_tree, 04_pytorch_mlp,
                           05_nb_calibration_and_svm (Naive Bayes probabilities, SVM timing and kernels),
@@ -217,6 +223,28 @@ python -m pytest -q
 
 Optional: `python src/train.py --torch` adds the PyTorch network (install the CPU build with `pip install torch --index-url https://download.pytorch.org/whl/cpu`); `--rbf` adds the slow RBF SVM; `--fast` uses tiny grids for a quick check.
 
+## Running the API and the app
+
+```bash
+python src/export_reference.py       # once: writes models/reference_values.json (typical values, ranges)
+uvicorn api.main:app --reload        # terminal 1: API on http://127.0.0.1:8000 (interactive docs at /docs)
+streamlit run app/streamlit_app.py   # terminal 2: web app on http://localhost:8501
+```
+
+**API.** `POST /predict` takes a customer's credit limit, education, and six months of repayment status, bill amounts and payment amounts (latest month first) and returns the default probability, a recommended band, the thresholds, the main factors behind the estimate and warnings. `GET /health` and `GET /model-info` report service and model details. Input is validated (wrong lengths, out-of-range codes, negative payments return a 422 error), and inputs outside the training range produce a warning. The model is loaded once at start-up. The bands come from the champion's thresholds: Approve below 0.15 (the r = 5 threshold), Review from 0.15 to 0.30, Decline from 0.30 (the r = 2 threshold). They are recommendations for a human reviewer, not decisions.
+
+Explanations use SHAP when the `shap` package is installed (effects in log-odds, measured against the model's average prediction). Without it the API falls back to a lighter "typical value" method (effects in probability points compared with a customer with median values). The response states which method was used.
+
+Example customers in the app (estimates from the champion model, shown to illustrate the behaviour):
+
+| Example | Estimated default probability | Band | Main factor |
+|---|---|---|---|
+| Pays on time | 5.2% | Approve | Latest repayment status 0 lowers the estimate |
+| One month late | 21.1% | Review | Latest repayment status 1 raises it (+0.53 log-odds) |
+| Three months late | 77.0% | Decline | Latest repayment status 3 raises it (+1.43 log-odds) |
+
+The app talks to the API over HTTP only and shows the factors as a chart. A disclaimer is always visible: this is a learning project, not a lending tool.
+
 ## Roadmap
 
 | Phase | Focus | Status |
@@ -224,7 +252,7 @@ Optional: `python src/train.py --torch` adds the PyTorch network (install the CP
 | 1 | Data, preprocessing, baselines, metrics, threshold and cost analysis | done |
 | 2 | Compare linear, tree, ensemble, instance-based, probabilistic, SVM and neural models | done |
 | 3 | Nested CV, thresholds, test set once, calibration, SHAP explanations, fairness audit, model card | done |
-| 4 | FastAPI service, Streamlit app, Docker, CI, hosted demo | next |
+| 4 | FastAPI service, Streamlit app (built); CI, Docker, hosted demo (next) | in progress |
 
 ## Limitations
 
