@@ -6,7 +6,7 @@ Predict the probability that a credit card customer defaults next month, compare
 
 > **Learning project, not a lending tool.** It uses a public research dataset and makes no claim of regulatory compliance.
 
-**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). The prediction API (FastAPI) and the web app (Streamlit) are built and tested locally; CI, Docker and hosting are next.
+**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). The prediction API (FastAPI) and the web app (Streamlit) are built and tested, with CI and Docker files in place; hosting and a live demo link are next.
 
 ## Problem
 
@@ -197,6 +197,7 @@ MODEL_CARD.md             intended use, data, results, explanations, fairness au
 api/                      FastAPI service: service.py (logic), schemas.py (validation), main.py (routes)
 app/                      Streamlit app: client.py (API calls), streamlit_app.py (interface)
 requirements-api.txt      slim runtime for the API; requirements-app.txt for the app
+Dockerfile.api, Dockerfile.app, docker-compose.yml   containers for the API and the app
 .github/workflows/        GitHub Actions: tests on every push
 src/torch_mlp.py          PyTorch neural network wrapped as a scikit-learn classifier
 notebooks/                01_eda, 02_baseline, 03_decision_tree, 04_pytorch_mlp,
@@ -245,6 +246,18 @@ Example customers in the app (estimates from the champion model, shown to illust
 
 The app talks to the API over HTTP only and shows the factors as a chart. A disclaimer is always visible: this is a learning project, not a lending tool.
 
+### Testing
+
+39 automated pytest tests (data splitting, preprocessing, metrics, nested cross-validation, final evaluation, the prediction service, the API endpoints and input validation, the app's API client) run on every push in GitHub Actions. The app and API were also tested by hand: [docs/MANUAL_TEST_REPORT.md](docs/MANUAL_TEST_REPORT.md) lists 16 manual checks with expected and actual results, the defects found and fixed, and observations about edge cases.
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+starts two containers: the API on http://localhost:8000 (docs at `/docs`) and the app on http://localhost:8501, which reaches the API at `http://api:8000` inside the Docker network. The API image is slim (no training, plotting or SHAP packages) and runs as a non-root user with a health check. It needs only `api/`, `src/preprocess.py` (the saved model refers to it) and `models/`. scikit-learn is pinned in `requirements-api.txt` to the version that trained the model. GitHub Actions builds both images on every push, starts them, and sends a real `/predict` request as a smoke test.
+
 ## Roadmap
 
 | Phase | Focus | Status |
@@ -252,7 +265,7 @@ The app talks to the API over HTTP only and shows the factors as a chart. A disc
 | 1 | Data, preprocessing, baselines, metrics, threshold and cost analysis | done |
 | 2 | Compare linear, tree, ensemble, instance-based, probabilistic, SVM and neural models | done |
 | 3 | Nested CV, thresholds, test set once, calibration, SHAP explanations, fairness audit, model card | done |
-| 4 | FastAPI service, Streamlit app (built); CI, Docker, hosted demo (next) | in progress |
+| 4 | FastAPI service, Streamlit app, CI, Docker (built); hosted demo (next) | in progress |
 
 ## Limitations
 
