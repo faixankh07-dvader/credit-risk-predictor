@@ -1,0 +1,5 @@
+# Used by Streamlit Community Cloud (a requirements file next to the entrypoint takes precedence
+# over the repository-level one). Streamlit itself is preinstalled there.
+requests
+pandas
+matplotlib

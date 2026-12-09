@@ -22,9 +22,16 @@ st.set_page_config(page_title="Credit Default Risk Predictor", layout="wide")
 st.title("Credit Default Risk Predictor")
 st.warning(DISCLAIMER)
 
+def default_api_url():
+    try:
+        return st.secrets["API_URL"]          # set in the hosting dashboard
+    except Exception:                         # no secrets file (local run)
+        return DEFAULT_API_URL
+
+
 with st.sidebar:
     st.header("Service")
-    api_url = st.text_input("API URL", DEFAULT_API_URL)
+    api_url = st.text_input("API URL", default_api_url())
     ok, _health, err = call_api("GET", api_url, "/health", timeout=8)
     if ok:
         st.success("API is running")
@@ -115,7 +122,8 @@ with tab_est:
         except ValueError as e:
             st.error(str(e))
         else:
-            ok, result, err = call_api("POST", api_url, "/predict", payload)
+            with st.spinner("Contacting the API (a free server can take up to a minute to wake up)..."):
+                ok, result, err = call_api("POST", api_url, "/predict", payload, timeout=90)
             if ok:
                 show_result(result)
             else:
