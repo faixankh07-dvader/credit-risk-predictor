@@ -1,0 +1,12 @@
+# Slim runtime for the API (no training, plotting or notebook packages).
+# scikit-learn is pinned to the version that trained models/champion.joblib
+# (see "scikit_learn" in models/champion_metadata.json); a different version can break loading.
+fastapi
+uvicorn
+numpy
+pandas
+scikit-learn==1.9.1
+joblib
+# Optional: SHAP-based explanations (larger install). Without it the API uses a lighter
+# "typical value" explanation.
+# shap
