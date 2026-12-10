@@ -244,7 +244,7 @@ Example customers in the app (estimates from the champion model, shown to illust
 | One month late | 21.1% | Review | Latest repayment status 1 raises it (+0.53 log-odds) |
 | Three months late | 77.0% | Decline | Latest repayment status 3 raises it (+1.43 log-odds) |
 
-The app talks to the API over HTTP only and shows the factors as a chart. A disclaimer is always visible: this is a learning project, not a lending tool.
+By default the app talks to the API over HTTP only and shows the factors as a chart. With `PREDICTION_MODE=embedded` (environment variable or Streamlit secret) it loads the model inside the app instead, with no separate API. The hosted demo runs this way, because the free hosts that run containers asked for a card or a paid plan when this project was deployed; the API and its Docker images are tested in CI and run locally with `docker compose up --build`. A disclaimer is always visible: this is a learning project, not a lending tool.
 
 ### Testing
 

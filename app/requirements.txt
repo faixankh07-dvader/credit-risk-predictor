@@ -1,5 +1,10 @@
 # Used by Streamlit Community Cloud (a requirements file next to the entrypoint takes precedence
 # over the repository-level one). Streamlit itself is preinstalled there.
+# The embedded mode loads the saved model, so scikit-learn must match the version that trained it
+# (see "scikit_learn" in models/champion_metadata.json) and the app must run on Python 3.13.
 requests
 pandas
+numpy
+joblib
 matplotlib
+scikit-learn==1.9.1

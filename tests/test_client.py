@@ -9,7 +9,7 @@ import requests  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.client import (PRESETS, band_message, build_payload, call_api,  # noqa: E402
-                        format_validation_errors)
+                        format_validation_errors, predict_embedded, validate_payload)
 
 
 def fake_response(status, body):
@@ -64,3 +64,28 @@ def test_band_messages_and_presets():
     assert band_message("Decline")[0] == "error"
     for p in PRESETS.values():
         assert len(p["pay_status"]) == len(p["bill_amounts"]) == len(p["payment_amounts"]) == 6
+
+
+def valid_payload():
+    p = PRESETS["One month late"]
+    return build_payload(p["limit_bal"], p["education"], p["pay_status"], p["bill_amounts"],
+                         p["payment_amounts"])
+
+
+def test_validate_payload_accepts_presets_and_rejects_bad_values():
+    assert validate_payload(valid_payload()) == []
+    for change in ({"pay_status": [0, 0, 0, 0, 0, 99]}, {"payment_amounts": [-5, 0, 0, 0, 0, 0]},
+                   {"limit_bal": -1}, {"education": 9}, {"pay_status": [0, 0, 0]}):
+        assert validate_payload({**valid_payload(), **change}), change
+
+
+def test_predict_embedded_uses_the_service_and_validates_first():
+    class FakeService:
+        def predict_one(self, features, explain=True):
+            assert features["PAY_0"] == 1 and features["LIMIT_BAL"] == 100000 and len(features) == 20
+            return {"default_probability": 0.2}
+
+    ok, result, err = predict_embedded(FakeService(), valid_payload())
+    assert ok and result == {"default_probability": 0.2} and err is None
+    ok, result, err = predict_embedded(FakeService(), {**valid_payload(), "pay_status": [0, 0, 0, 0, 0, 99]})
+    assert not ok and "pay_status" in err

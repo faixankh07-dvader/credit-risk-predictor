@@ -1,8 +1,12 @@
-"""Streamlit front end. It calls the FastAPI service over HTTP.
+"""Streamlit front end.
 
-    uvicorn api.main:app --reload             (terminal 1)
-    streamlit run app/streamlit_app.py        (terminal 2)
+Two modes, chosen by the PREDICTION_MODE setting (environment variable or Streamlit secret):
+  api       (default) calls the FastAPI service over HTTP
+                uvicorn api.main:app --reload             (terminal 1)
+                streamlit run app/streamlit_app.py        (terminal 2)
+  embedded  loads the model inside the app, with no separate API (used for the free hosted demo)
 """
+import os
 import sys
 from pathlib import Path
 
@@ -13,7 +17,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from app.client import (DEFAULT_API_URL, EDUCATION, MONTHS, PRESETS, band_message,  # noqa: E402
-                        build_payload, call_api)
+                        build_payload, call_api, predict_embedded)
 
 DISCLAIMER = ("Learning project, not a lending tool. Estimates come from public 2005 data and must not be "
               "used for real credit decisions.")
@@ -29,17 +33,39 @@ def default_api_url():
         return DEFAULT_API_URL
 
 
+def setting(name, default):
+    try:
+        return st.secrets[name]
+    except Exception:
+        return os.getenv(name, default)
+
+
+MODE = setting("PREDICTION_MODE", "api")
+
+
+@st.cache_resource
+def load_service():
+    from api.service import ModelService
+    return ModelService.from_env()
+
+
 with st.sidebar:
     st.header("Service")
-    api_url = st.text_input("API URL", default_api_url())
-    ok, _health, err = call_api("GET", api_url, "/health", timeout=8)
-    if ok:
-        st.success("API is running")
-        ok_info, info, _ = call_api("GET", api_url, "/model-info", timeout=8)
-        if ok_info:
-            st.caption(f"Model: {info['model']}  \nVersion: {info['model_version']}")
+    if MODE == "embedded":
+        service = load_service()
+        st.success("The model runs inside this app")
+        st.caption(f"Model: {service.meta['model']}  \nVersion: {service.version}")
+        api_url = None
     else:
-        st.error(err)
+        api_url = st.text_input("API URL", default_api_url())
+        ok, _health, err = call_api("GET", api_url, "/health", timeout=8)
+        if ok:
+            st.success("API is running")
+            ok_info, info, _ = call_api("GET", api_url, "/model-info", timeout=8)
+            if ok_info:
+                st.caption(f"Model: {info['model']}  \nVersion: {info['model_version']}")
+        else:
+            st.error(err)
 
 
 @st.cache_data
@@ -122,8 +148,11 @@ with tab_est:
         except ValueError as e:
             st.error(str(e))
         else:
-            with st.spinner("Contacting the API (a free server can take up to a minute to wake up)..."):
-                ok, result, err = call_api("POST", api_url, "/predict", payload, timeout=90)
+            if MODE == "embedded":
+                ok, result, err = predict_embedded(service, payload)
+            else:
+                with st.spinner("Contacting the API (a free server can take up to a minute to wake up)..."):
+                    ok, result, err = call_api("POST", api_url, "/predict", payload, timeout=90)
             if ok:
                 show_result(result)
             else:

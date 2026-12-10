@@ -78,6 +78,39 @@ def call_api(method, api_url, path, payload=None, timeout=15):
     return True, r.json(), None
 
 
+def validate_payload(p: dict) -> list:
+    """The same rules as the API's request schema (api/schemas.py), for the embedded mode."""
+    errors = []
+    lb, ed = p.get("limit_bal"), p.get("education")
+    if not isinstance(lb, (int, float)) or not 0 <= lb <= 10_000_000:
+        errors.append("limit_bal: must be between 0 and 10,000,000")
+    if not isinstance(ed, (int, float)) or not 0 <= ed <= 6:
+        errors.append("education: must be between 0 and 6")
+    for name, lo, hi in (("pay_status", -2, 9), ("bill_amounts", -100_000_000, 100_000_000),
+                         ("payment_amounts", 0, 100_000_000)):
+        v = p.get(name)
+        if not isinstance(v, list) or len(v) != 6:
+            errors.append(f"{name}: needs exactly 6 values")
+        elif any(x < lo or x > hi for x in v):
+            errors.append(f"{name}: each value must be between {lo:,.0f} and {hi:,.0f}")
+    return errors
+
+
+def predict_embedded(service, payload: dict):
+    """Predict with a model loaded inside the app (no API). Returns (ok, result, error_message)."""
+    errors = validate_payload(payload)
+    if errors:
+        return False, None, "Some inputs are not valid:\n- " + "\n- ".join(errors)
+    from api.service import build_feature_dict
+
+    try:
+        features = build_feature_dict(payload["limit_bal"], payload["education"], payload["pay_status"],
+                                      payload["bill_amounts"], payload["payment_amounts"])
+        return True, service.predict_one(features, explain=payload.get("explain", True)), None
+    except ValueError as e:
+        return False, None, str(e)
+
+
 def band_message(band: str):
     """(streamlit level, text) for a band."""
     return {
