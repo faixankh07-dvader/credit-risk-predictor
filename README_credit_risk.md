@@ -2,11 +2,13 @@
 
 ![tests](https://github.com/faixankh07-dvader/credit-risk-predictor/actions/workflows/tests.yml/badge.svg)
 
+**Live demo:** https://credit-risk-demo.streamlit.app (free hosting: after a quiet period the app sleeps, so the first visit may need a click on the wake-up button and a few seconds).
+
 Predict the probability that a credit card customer defaults next month, compare the main supervised classification models fairly, choose a decision threshold from an explicit cost assumption, and (in later phases) serve the champion model with FastAPI and Streamlit.
 
 > **Learning project, not a lending tool.** It uses a public research dataset and makes no claim of regulatory compliance.
 
-**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). The prediction API (FastAPI) and the web app (Streamlit) are built and tested, with CI and Docker files in place; hosting and a live demo link are next.
+**Status:** Phases 1 to 3 complete (data, 11 models compared, nested cross-validation, champion selection, calibration, one-time test evaluation, SHAP explanations, fairness audit and a [model card](MODEL_CARD.md)). Phases 1 to 4 are complete: the prediction API (FastAPI), the web app (Streamlit), Docker images and CI are built and tested, and the app is deployed as a public demo.
 
 ## Problem
 
@@ -236,7 +238,7 @@ streamlit run app/streamlit_app.py   # terminal 2: web app on http://localhost:8
 
 Explanations use SHAP when the `shap` package is installed (effects in log-odds, measured against the model's average prediction). Without it the API falls back to a lighter "typical value" method (effects in probability points compared with a customer with median values). The response states which method was used.
 
-Example customers in the app (estimates from the champion model, shown to illustrate the behaviour):
+Example customers in the app (estimates from the champion model, shown to illustrate the behaviour; the effect sizes in the last column come from the local SHAP explanations, while the hosted demo uses the lighter typical-value method, so its bars are in probability points. The probabilities are identical):
 
 | Example | Estimated default probability | Band | Main factor |
 |---|---|---|---|
@@ -248,7 +250,7 @@ By default the app talks to the API over HTTP only and shows the factors as a ch
 
 ### Testing
 
-39 automated pytest tests (data splitting, preprocessing, metrics, nested cross-validation, final evaluation, the prediction service, the API endpoints and input validation, the app's API client) run on every push in GitHub Actions. The app and API were also tested by hand: [docs/MANUAL_TEST_REPORT.md](docs/MANUAL_TEST_REPORT.md) lists 16 manual checks with expected and actual results, the defects found and fixed, and observations about edge cases.
+41 automated pytest tests (data splitting, preprocessing, metrics, nested cross-validation, final evaluation, the prediction service, the API endpoints and input validation, the app's API client) run on every push in GitHub Actions. The app and API were also tested by hand: [docs/MANUAL_TEST_REPORT.md](docs/MANUAL_TEST_REPORT.md) lists 19 manual checks (16 local, 3 on the hosted app) with expected and actual results, the defects found and fixed, and observations about edge cases.
 
 ### Docker
 
@@ -265,7 +267,7 @@ starts two containers: the API on http://localhost:8000 (docs at `/docs`) and th
 | 1 | Data, preprocessing, baselines, metrics, threshold and cost analysis | done |
 | 2 | Compare linear, tree, ensemble, instance-based, probabilistic, SVM and neural models | done |
 | 3 | Nested CV, thresholds, test set once, calibration, SHAP explanations, fairness audit, model card | done |
-| 4 | FastAPI service, Streamlit app, CI, Docker (built); hosted demo (next) | in progress |
+| 4 | FastAPI service, Streamlit app, CI, Docker, hosted demo | done |
 
 ## Limitations
 

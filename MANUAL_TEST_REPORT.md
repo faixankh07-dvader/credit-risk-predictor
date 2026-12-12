@@ -1,6 +1,6 @@
 # Manual test report: prediction API and Streamlit app
 
-December 2026. Manual (exploratory and scripted) testing of the Streamlit app and the FastAPI service, run by the project author. It complements the automated suite (39 pytest tests, run in GitHub Actions on every push).
+December 2026. Manual (exploratory and scripted) testing of the Streamlit app and the FastAPI service, run by the project author. It complements the automated suite (41 pytest tests, run in GitHub Actions on every push).
 
 **Environment:** Windows, Python 3.13, FastAPI (built-in telemetry switched off), Streamlit, API and app running locally. Model `Gradient boosting (sklearn)`, version `2026-12-02-gradient`, explanations by SHAP.
 
@@ -27,6 +27,14 @@ December 2026. Manual (exploratory and scripted) testing of the Streamlit app an
 | F15 | Consistency | Send the "One month late" input to `POST /predict` in the API docs and compare with the app | Same probability | API returned 0.2108; the app showed 21.1%. Factor effects were identical (0.5315 and 0.0889 for the first two) | Pass |
 | G | Logs | Inspect both terminals after the session | `200` and `422` responses only; no `500`, no traceback | Not run yet | Pending |
 
+### Hosted app (Streamlit Community Cloud, model embedded in the app)
+
+| ID | Area | Steps | Expected | Actual | Status |
+|---|---|---|---|---|---|
+| H1 | Hosted | Open the public app; check the sidebar | Model runs inside the app, with the model version | "The model runs inside this app", version `2026-12-02-gradient` | Pass |
+| H2 | Hosted | Example "One month late", Estimate risk | Same probability and band as the local app and API | 21.1%, Review | Pass |
+| H3 | Hosted | Example "Three months late", Estimate risk | Same probability and band as local | 77.0%, Decline. Latest repayment status is the largest factor (+0.20 probability points) | Pass |
+
 ## 2. Defects found and fixed
 
 | ID | Found in | Description | Severity | Fix | Retest |
@@ -40,6 +48,7 @@ December 2026. Manual (exploratory and scripted) testing of the Streamlit app an
 - **O1: inconsistent repayment history is accepted.** In B4 the latest month is 3 months late but the previous month is on time, which does not describe a real account (a 3-month delay implies earlier delays). The API accepts it without a warning and the model gives 62.5%, mostly from the latest repayment status. A consistency warning for such sequences would be a sensible later improvement. It is also related to odd repayment-status sequences noticed in the source data (see the model card limitations).
 - **O2: the table corrects some input silently.** Typing 99 gives 9, and typing -4000 gives 4000 (the minus sign is dropped). The API validates independently and rejects 99 and negative payments with a 422 error; that behaviour is covered by automated tests (`tests/test_api.py`). A user who types a negative number could be surprised by the sign change.
 - **O3: sorting the table by a column is a display change only.** After sorting by bill amount (rows appeared in reverse order), the factors still showed the correct months' values (latest month bill 30,000 and payment 5,000), so the values sent to the API stayed matched to their months.
+- **O5: the typical-value explanation (used on the hosted app) can show counter-intuitive bars.** For "Three months late", a payment of 0 three months earlier and education "high school" are shown as lowering the risk (green). That method changes one feature at a time to a typical value, which creates combinations that rarely occur (a customer three months late who also paid 2,000), so it is less faithful than SHAP. The probabilities are unaffected; only the factor bars differ from the local app, which uses SHAP.
 - **O4: a single feature's effect depends on the others.** Lowering the credit limit raised the probability by 0.6 point when the latest repayment status was already 3, and by 7 points (5.2% to 12.3%) on an on-time customer. The factors describe the model's behaviour for that customer, not causes in the real world.
 
 ## 4. Not yet covered
